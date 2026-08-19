@@ -20,3 +20,10 @@ export interface StatementLine {
   effective_on: string;
   postings: Posting[];
 }
+
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
