@@ -157,11 +157,22 @@ const hasNegativeInterest = computed(() => {
 
 <template>
   <div class="statement-page">
-    <div class="navigation-bar">
-      <RouterLink to="/" class="btn-back">
-        <span class="arrow">←</span> Back to Directory
-      </RouterLink>
-    </div>
+    <!-- Header -->
+    <header class="page-header">
+      <div class="header-title-area">
+        <RouterLink to="/" class="btn-back-link">
+          ← Back to Directory
+        </RouterLink>
+        <h1 class="page-title">Loan Statement</h1>
+        <p v-if="loan" class="borrower-name">{{ loan.borrower }}</p>
+      </div>
+      <div v-if="loan" class="header-actions">
+        <button class="btn-export-pdf">
+          <span class="material-symbols-outlined">download</span>
+          Export PDF
+        </button>
+      </div>
+    </header>
 
     <div v-if="loading" class="state-container">
       <div class="spinner"></div>
@@ -169,451 +180,636 @@ const hasNegativeInterest = computed(() => {
     </div>
 
     <div v-else-if="error" class="state-container error-card">
-      <div class="error-icon">⚠️</div>
+      <span class="material-symbols-outlined icon-error">warning</span>
       <h3>Error Loading Statement</h3>
       <p class="error-msg">{{ error }}</p>
     </div>
 
     <div v-else-if="!loan" class="state-container error-card">
-      <div class="error-icon">⚠️</div>
+      <span class="material-symbols-outlined icon-error">warning</span>
       <h3>Loan Not Found</h3>
       <p>The requested loan record could not be found.</p>
     </div>
 
     <div v-else>
-      <div class="page-title-section">
-        <h1>Loan Statement</h1>
-        <p class="subtitle">Detailed transaction ledger for <strong>{{ loan.borrower }}</strong></p>
+      <!-- Alerts -->
+      <div class="alerts-container">
+        <!-- Amber Warning Alert -->
+        <div v-if="hasDiscrepancy" class="alert alert-reconciliation">
+          <span class="material-symbols-outlined icon-warning">warning</span>
+          <div>
+            <h3 class="alert-title">Reconciliation Discrepancy</h3>
+            <p class="alert-text">
+              Difference detected between the cached balance (<strong>{{ formatMoney(cachedBalance) }}</strong>) and the calculated double-entry balance (<strong>{{ formatMoney(finalBalances.total) }}</strong>). This occurs because the backend uses <code>bulk_create</code> to save payments, which bypasses the loan's cache update signals.
+            </p>
+          </div>
+        </div>
+        <!-- Blue Info Alert -->
+        <div v-if="hasNegativeInterest" class="alert alert-interest-negative">
+          <span class="material-symbols-outlined icon-info">info</span>
+          <div>
+            <h3 class="alert-title">Negative Interest Balance</h3>
+            <p class="alert-text">
+              Daily interest accrual postings are missing in the backend database. The current interest balance (<strong>{{ formatMoney(finalBalances.interest) }}</strong>) is negative because payments were allocated without prior daily accrual transactions.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <!-- Dashboard Card -->
-      <div class="dashboard-grid">
-        <!-- Loan Info -->
-        <div class="dashboard-card main-info">
-          <h2>Loan Configuration</h2>
-          <div class="info-row">
-            <span class="info-label">Borrower</span>
-            <span class="info-value font-semibold">{{ loan.borrower }}</span>
+      <!-- Metric Cards Grid -->
+      <div class="metric-grid">
+        <!-- Left Card: Loan Detail -->
+        <div class="metric-card">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">description</span>
+            <h2 class="card-title">Loan Details</h2>
           </div>
-          <div class="info-row">
-            <span class="info-label">Opened On</span>
-            <span class="info-value">{{ loan.opened_on }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Annual Rate</span>
-            <span class="info-value badge badge-info">{{ formatRate(loan.annual_rate) }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Initial Principal</span>
-            <span class="info-value font-mono">{{ formatMoney(loan.principal) }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Disbursed Fees</span>
-            <span class="info-value font-mono">{{ formatMoney(loan.fees) }}</span>
+          <div class="grid-fields">
+            <div class="field-group">
+              <p class="field-label">Opened On</p>
+              <p class="field-value">{{ loan.opened_on }}</p>
+            </div>
+            <div class="field-group">
+              <p class="field-label">Annual Rate</p>
+              <div class="annual-rate-badge">
+                {{ formatRate(loan.annual_rate) }}
+              </div>
+            </div>
+            <div class="field-group">
+              <p class="field-label">Initial Principal</p>
+              <p class="field-value font-mono">{{ formatMoney(loan.principal) }}</p>
+            </div>
+            <div class="field-group">
+              <p class="field-label">Disbursed Fees</p>
+              <p class="field-value font-mono">{{ formatMoney(loan.fees) }}</p>
+            </div>
           </div>
         </div>
 
-        <!-- Ledger Reconciled Balances -->
-        <div class="dashboard-card balances-info">
-          <h2>Reconciled Outstanding Balances</h2>
-          <div class="balance-total">
-            <span class="total-label">Total Reconciled Owed</span>
-            <span class="total-amount font-mono">{{ formatMoney(finalBalances.total) }}</span>
-          </div>
-          <div class="balances-breakdown">
-            <div class="breakdown-row">
-              <span class="label">Principal Owed</span>
-              <span class="value font-mono">{{ formatMoney(finalBalances.principal) }}</span>
+        <!-- Right Card: Reconciled Balances -->
+        <div class="metric-card">
+          <div class="card-header justify-between">
+            <div class="card-header-left">
+              <span class="material-symbols-outlined card-icon">account_balance</span>
+              <h2 class="card-title">Reconciled Balances</h2>
             </div>
-            <div class="breakdown-row">
-              <span class="label">Interest Owed</span>
-              <span class="value font-mono" :class="{ 'negative-val': finalBalances.interest < 0 }">
+            <span class="card-badge">Active</span>
+          </div>
+          <div class="total-owed-section">
+            <p class="field-label">Total Reconciled Owed</p>
+            <p class="total-owed-value">{{ formatMoney(finalBalances.total) }}</p>
+          </div>
+          <div class="balances-row">
+            <div class="balance-block">
+              <p class="block-label">Principal</p>
+              <p class="block-value">{{ formatMoney(finalBalances.principal) }}</p>
+            </div>
+            <div class="balance-block">
+              <p class="block-label">Interest</p>
+              <p class="block-value text-error-red" :class="{ 'has-negative': finalBalances.interest < 0 }">
                 {{ formatMoney(finalBalances.interest) }}
-              </span>
+              </p>
             </div>
-            <div class="breakdown-row">
-              <span class="label">Fees Owed</span>
-              <span class="value font-mono">{{ formatMoney(finalBalances.fees) }}</span>
+            <div class="balance-block">
+              <p class="block-label">Fees</p>
+              <p class="block-value">{{ formatMoney(finalBalances.fees) }}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Warnings and Alerts Section -->
-      <div class="alerts-section">
-        <!-- Reconciliation Discrepancy warning -->
-        <div v-if="hasDiscrepancy" class="alert alert-warning">
-          <div class="alert-header">
-            <span class="alert-icon">⚠️</span>
-            <span class="alert-title">Reconciliation Discrepancy Detected</span>
+      <!-- Transaction Table Section -->
+      <section class="table-section">
+        <!-- Table Header & Controls -->
+        <div class="table-header-controls">
+          <h3 class="table-section-title">Transaction History</h3>
+          <!-- Toggle Switch -->
+          <div class="toggle-container">
+            <button @click="showDetailedBreakdown = false" :class="{ 'active': !showDetailedBreakdown }" class="toggle-btn">
+              Compact View
+            </button>
+            <button @click="showDetailedBreakdown = true" :class="{ 'active': showDetailedBreakdown }" class="toggle-btn">
+              Detailed View (Double Entry)
+            </button>
           </div>
-          <p class="alert-body">
-            The loan summary's cached outstanding balance is <strong>{{ formatMoney(cachedBalance) }}</strong>,
-            but the transaction ledger calculates to <strong>{{ formatMoney(finalBalances.total) }}</strong>.
-            This mismatch occurs because the backend uses <code>bulk_create</code> to save repayment postings, 
-            which bypasses the <code>post_save</code> signals meant to update the cached balance.
-          </p>
         </div>
 
-        <!-- Negative Interest Receivable warning -->
-        <div v-if="hasNegativeInterest" class="alert alert-info">
-          <div class="alert-header">
-            <span class="alert-icon">ℹ️</span>
-            <span class="alert-title">Negative Interest Balance</span>
-          </div>
-          <p class="alert-body">
-            The interest receivable balance is currently negative (<strong>{{ formatMoney(finalBalances.interest) }}</strong>). 
-            This is because daily interest accruals are never posted to the database (the accrual service is defined but 
-            never executed). Thus, repayments credit interest without any preceding interest debits, driving the balance negative.
-          </p>
+        <!-- Table -->
+        <div class="table-wrapper">
+          <table class="statement-table">
+            <thead>
+              <!-- Dual headers for double entry breakdown -->
+              <tr v-if="showDetailedBreakdown">
+                <th colspan="3" class="section-divider-header text-center">Transaction Details</th>
+                <th colspan="3" class="section-divider-header text-center border-left">Postings (Changes)</th>
+                <th colspan="4" class="section-divider-header text-center border-left">Balances (Running)</th>
+              </tr>
+              <tr>
+                <th class="w-32">Date</th>
+                <th>Description</th>
+                <th class="text-right w-40">Cash Impact</th>
+                
+                <!-- Detailed columns changes -->
+                <template v-if="showDetailedBreakdown">
+                  <th class="text-right w-36 border-left">Principal</th>
+                  <th class="text-right w-36">Interest</th>
+                  <th class="text-right w-36">Fees</th>
+                  
+                  <!-- Detailed columns running balance -->
+                  <th class="text-right w-36 border-left">Principal</th>
+                  <th class="text-right w-36">Interest</th>
+                  <th class="text-right w-36">Fees</th>
+                </template>
+                
+                <th class="text-right w-40 border-left">Outstanding<br/>Balance</th>
+                <th class="w-16 text-center"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="tx in reconciledTransactions" :key="tx.id" class="table-row">
+                <td class="font-mono text-nowrap">{{ tx.effective_on }}</td>
+                <td>
+                  <div class="description-cell">
+                    <span class="dot" :class="tx.cashChange > 0 ? 'dot-green' : 'dot-grey'"></span>
+                    <span class="font-semibold">{{ tx.memo }}</span>
+                    <span class="tx-id">#{{ tx.id }}</span>
+                  </div>
+                </td>
+                <td class="text-right font-mono font-semibold" :class="{ 'text-success-green': tx.cashChange > 0 }">
+                  {{ tx.cashChange > 0 ? '-' : '' }}{{ formatMoney(Math.abs(tx.cashChange)) }}
+                </td>
+
+                <!-- Detailed View Data Cells -->
+                <template v-if="showDetailedBreakdown">
+                  <!-- Changes -->
+                  <td class="text-right font-mono border-left" :class="{ 'text-error-red': tx.principalChange < 0, 'text-success-green': tx.principalChange > 0 }">
+                    {{ tx.principalChange !== 0 ? formatSigned(tx.principalChange) : '0.00' }}
+                  </td>
+                  <td class="text-right font-mono" :class="{ 'text-error-red': tx.interestChange < 0, 'text-success-green': tx.interestChange > 0 }">
+                    {{ tx.interestChange !== 0 ? formatSigned(tx.interestChange) : '0.00' }}
+                  </td>
+                  <td class="text-right font-mono" :class="{ 'text-error-red': tx.feesChange < 0, 'text-success-green': tx.feesChange > 0 }">
+                    {{ tx.feesChange !== 0 ? formatSigned(tx.feesChange) : '0.00' }}
+                  </td>
+                  
+                  <!-- Balances -->
+                  <td class="text-right font-mono border-left">{{ formatMoney(tx.principalBalance) }}</td>
+                  <td class="text-right font-mono" :class="{ 'text-error-red': tx.interestBalance < 0 }">
+                    {{ formatMoney(tx.interestBalance) }}
+                  </td>
+                  <td class="text-right font-mono">{{ formatMoney(tx.feesBalance) }}</td>
+                </template>
+
+                <td class="text-right font-mono font-medium border-left">
+                  {{ formatMoney(tx.totalBalance) }}
+                </td>
+                <td class="text-center actions-cell">
+                  <button v-if="!showDetailedBreakdown" class="btn-table-action" @click="showDetailedBreakdown = true" title="Show Detailed Breakdown">
+                    <span class="material-symbols-outlined">account_tree</span>
+                  </button>
+                  <button v-else class="btn-table-action" @click="showDetailedBreakdown = false" title="Show Compact View">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
 
-      <!-- Ledger Table -->
-      <div class="table-header-controls">
-        <h2>Transaction History</h2>
-        <button @click="showDetailedBreakdown = !showDetailedBreakdown" class="btn-toggle">
-          {{ showDetailedBreakdown ? 'Switch to Compact View' : 'Show Double-Entry Breakdown' }}
-        </button>
-      </div>
-
-      <div class="table-container statement-table-wrapper">
-        <table>
-          <thead>
-            <!-- Double headers for detailed breakdown -->
-            <tr v-if="showDetailedBreakdown">
-              <th colspan="3" class="section-divider">Transaction Details</th>
-              <th colspan="3" class="section-divider text-center border-left">Postings (Changes)</th>
-              <th colspan="4" class="text-center border-left">Balances (Running)</th>
-            </tr>
-            <tr>
-              <th>Date</th>
-              <th>Description</th>
-              <th class="text-right">Cash Impact</th>
-              
-              <!-- Detailed breakdown headers -->
-              <template v-if="showDetailedBreakdown">
-                <th class="text-right border-left">Principal</th>
-                <th class="text-right">Interest</th>
-                <th class="text-right">Fees</th>
-                
-                <th class="text-right border-left">Principal</th>
-                <th class="text-right">Interest</th>
-                <th class="text-right">Fees</th>
-              </template>
-              
-              <th class="text-right border-left">Outstanding</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tx in reconciledTransactions" :key="tx.id">
-              <td class="font-mono text-nowrap">{{ tx.effective_on }}</td>
-              <td>
-                <span class="font-semibold">{{ tx.memo }}</span>
-                <span class="tx-id">#{{ tx.id }}</span>
-              </td>
-              <td class="text-right font-mono font-semibold" :class="tx.cashChange > 0 ? 'cash-in' : tx.cashChange < 0 ? 'cash-out' : ''">
-                {{ tx.cashChange > 0 ? '+' : '' }}{{ formatMoney(tx.cashChange) }}
-              </td>
-
-              <!-- Detailed changes and running balances columns -->
-              <template v-if="showDetailedBreakdown">
-                <!-- Changes -->
-                <td class="text-right font-mono border-left" :class="{ 'negative-val': tx.principalChange < 0, 'positive-val': tx.principalChange > 0 }">
-                  {{ tx.principalChange !== 0 ? formatSigned(tx.principalChange) : '0.00' }}
-                </td>
-                <td class="text-right font-mono" :class="{ 'negative-val': tx.interestChange < 0, 'positive-val': tx.interestChange > 0 }">
-                  {{ tx.interestChange !== 0 ? formatSigned(tx.interestChange) : '0.00' }}
-                </td>
-                <td class="text-right font-mono" :class="{ 'negative-val': tx.feesChange < 0, 'positive-val': tx.feesChange > 0 }">
-                  {{ tx.feesChange !== 0 ? formatSigned(tx.feesChange) : '0.00' }}
-                </td>
-                
-                <!-- Balances -->
-                <td class="text-right font-mono border-left">{{ formatMoney(tx.principalBalance) }}</td>
-                <td class="text-right font-mono" :class="{ 'negative-val': tx.interestBalance < 0 }">
-                  {{ formatMoney(tx.interestBalance) }}
-                </td>
-                <td class="text-right font-mono">{{ formatMoney(tx.feesBalance) }}</td>
-              </template>
-
-              <td class="text-right font-mono font-semibold border-left">
-                {{ formatMoney(tx.totalBalance) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination / Load more controls -->
-      <div v-if="statementLines.length < totalCount" class="pagination-section">
-        <button 
-          @click="loadMore" 
-          :disabled="loadingMore" 
-          class="btn-load-more"
-        >
-          <span v-if="loadingMore" class="btn-spinner"></span>
-          {{ loadingMore ? 'Loading subsequent records...' : `Load More (${totalCount - statementLines.length} remaining)` }}
-        </button>
-      </div>
-      <div v-else class="pagination-footer">
-        <p class="history-complete">All {{ totalCount }} ledger transactions are fully loaded & reconciled.</p>
-      </div>
+        <!-- Table Footer -->
+        <div class="table-footer">
+          <button 
+            v-if="statementLines.length < totalCount"
+            @click="loadMore" 
+            :disabled="loadingMore" 
+            class="btn-load-more"
+          >
+            <span v-if="loadingMore" class="btn-spinner"></span>
+            Load more transactions
+          </button>
+          <div class="status-indicator">
+            <span class="material-symbols-outlined status-icon">check_circle</span>
+            <span>Showing {{ statementLines.length }} of {{ totalCount }} records</span>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <style scoped>
-.navigation-bar {
-  margin-bottom: 24px;
+.statement-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.btn-back {
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.header-title-area {
+  display: flex;
+  flex-direction: column;
+}
+
+.btn-back-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 12px;
+  transition: color 0.15s ease;
+}
+
+.btn-back-link:hover {
+  color: var(--primary);
+}
+
+.page-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.borrower-name {
+  font-size: 1.5rem;
   font-weight: 600;
-  padding: 8px 16px;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
-  box-shadow: var(--shadow-sm);
-}
-
-.btn-back:hover {
   color: var(--text-main);
-  background-color: #fafafb;
-  transform: translateX(-2px);
+  margin: 8px 0 0 0;
 }
 
-.btn-back .arrow {
+.btn-export-pdf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--accent);
+  color: var(--primary);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: opacity 0.2s;
+}
+
+.btn-export-pdf:hover {
+  opacity: 0.9;
+}
+
+.btn-export-pdf .material-symbols-outlined {
   font-size: 1.1rem;
+  font-weight: bold;
 }
 
-.page-title-section {
+/* Alerts section */
+.alerts-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 24px;
 }
 
-.subtitle {
-  color: var(--text-muted);
-  font-size: 1.05rem;
-  margin-top: -16px;
+.alert {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
 }
 
-.dashboard-grid {
+.alert-reconciliation {
+  background-color: #fffbeb;
+  border: 1px solid #fed7aa;
+}
+
+.alert-interest-negative {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.alert-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.alert-reconciliation .alert-title {
+  color: #7c2d12;
+}
+
+.alert-reconciliation .icon-warning {
+  color: #f97316;
+}
+
+.alert-reconciliation .alert-text {
+  color: #9a3412;
+}
+
+.alert-interest-negative .alert-title {
+  color: #1e3a8a;
+}
+
+.alert-interest-negative .icon-info {
+  color: #3b82f6;
+}
+
+.alert-interest-negative .alert-text {
+  color: #1e40af;
+}
+
+.alert-text {
+  margin: 4px 0 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Metric Cards Grid */
+.metric-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 24px;
   margin-bottom: 24px;
 }
 
-@media (max-width: 768px) {
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-}
-
-.dashboard-card {
+.metric-card {
   background: var(--bg-card);
-  border-radius: var(--radius-md);
-  padding: 24px;
+  border-radius: var(--radius-lg);
+  padding: 20px;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
 
-.dashboard-card h2 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
-  color: var(--primary);
-}
-
-.info-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px dashed var(--border);
-  font-size: 0.95rem;
-}
-
-.info-row:last-child {
-  border-bottom: none;
-}
-
-.info-label {
-  color: var(--text-muted);
-}
-
-.info-value {
-  color: var(--text-main);
-}
-
-.balance-total {
-  background-color: #fafafb;
-  border-radius: var(--radius-sm);
-  padding: 14px 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  border: 1px solid var(--border);
-}
-
-.total-label {
-  font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.total-amount {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--primary);
-}
-
-.balances-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.breakdown-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
-  padding: 4px 6px;
-}
-
-.breakdown-row .label {
-  color: var(--text-muted);
-}
-
-.breakdown-row .value {
-  font-weight: 600;
-}
-
-/* Alerts section */
-.alerts-section {
-  margin-bottom: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.alert {
-  padding: 16px 20px;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-}
-
-.alert-warning {
-  background-color: var(--warning-bg);
-  border-color: rgba(245, 158, 11, 0.2);
-  color: #78350f;
-}
-
-.alert-info {
-  background-color: var(--info-bg);
-  border-color: rgba(59, 130, 246, 0.2);
-  color: #1e3a8a;
-}
-
-.alert-header {
+.card-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
 }
 
-.alert-icon {
+.card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-header.justify-between {
+  justify-content: space-between;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.card-icon {
+  color: var(--text-muted);
   font-size: 1.25rem;
 }
 
-.alert-title {
+.card-badge {
+  background-color: #ffd70d;
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 700;
-  font-size: 0.95rem;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
 }
 
-.alert-body {
+.grid-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-label {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin: 0 0 4px 0;
+}
+
+.field-value {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-main);
 }
 
-.alert-body code {
-  background-color: rgba(0, 0, 0, 0.05);
-  padding: 2px 4px;
-  border-radius: 4px;
-  font-family: ui-monospace, monospace;
+.annual-rate-badge {
+  display: inline-flex;
+  background: var(--bg-primary);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  align-self: flex-start;
+}
+
+.total-owed-section {
+  margin-bottom: 16px;
+}
+
+.total-owed-value {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-family: var(--font-mono);
+}
+
+.balances-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.balance-block {
+  background: var(--bg-primary);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.block-label {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin: 0 0 4px 0;
+}
+
+.block-value {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 /* Table Controls */
+.table-section {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
 .table-header-controls {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 32px;
-  margin-bottom: 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  background-color: #ffffff;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.table-header-controls h2 {
+.table-section-title {
   margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary);
 }
 
-.btn-toggle {
-  background-color: var(--bg-card);
+.toggle-container {
+  display: flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  color: var(--text-main);
-  padding: 8px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
+}
+
+.toggle-btn {
+  padding: 6px 16px;
   border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-family: var(--font-family);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s;
+}
+
+.toggle-btn:hover {
+  color: var(--text-main);
+}
+
+.toggle-btn.active {
+  background: #ffffff;
+  color: var(--primary);
+  font-weight: 600;
   box-shadow: var(--shadow-sm);
 }
 
-.btn-toggle:hover {
-  background-color: #fafafb;
-  border-color: #cbd5e1;
-}
-
-/* Statement Table Formatting */
-.statement-table-wrapper {
+/* Table Wrapper and Table Formatting */
+.table-wrapper {
   overflow-x: auto;
 }
 
-.border-left {
-  border-left: 2px solid var(--border) !important;
+.statement-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
 }
 
-.section-divider {
-  background-color: #f1f5f9;
+.statement-table th {
+  background-color: #f7f3f2;
   font-weight: 700;
-  color: var(--primary);
-  text-align: center;
+  color: var(--text-muted);
   font-size: 0.75rem;
   text-transform: uppercase;
-  padding: 8px;
+  letter-spacing: 0.05em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.statement-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.statement-table tr:hover td {
+  background-color: #fafafa;
+}
+
+.border-left {
+  border-left: 1px solid var(--border) !important;
+}
+
+.section-divider-header {
+  background-color: #f7f3f2;
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.description-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-green {
+  background-color: #10b981;
+}
+
+.dot-grey {
+  background-color: #94a3b8;
 }
 
 .tx-id {
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-muted);
   background-color: var(--bg-primary);
-  padding: 2px 5px;
-  border-radius: 3px;
-  margin-left: 8px;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  margin-left: 6px;
   font-weight: normal;
 }
 
@@ -621,24 +817,21 @@ const hasNegativeInterest = computed(() => {
   white-space: nowrap;
 }
 
-/* Positives, Negatives and Cash flow styling */
-.cash-in {
-  color: var(--success);
+/* Colors and states */
+.text-success-green {
+  color: #10b981;
 }
 
-.cash-out {
-  color: var(--text-muted);
+.text-error-red {
+  color: #ba1a1a;
 }
 
-.negative-val {
-  color: var(--danger);
-}
+.w-32 { width: 128px; }
+.w-40 { width: 160px; }
+.w-36 { width: 144px; }
+.w-16 { width: 64px; }
 
-.positive-val {
-  color: var(--success);
-}
-
-/* Spinner and State indicators */
+/* Loader spinner and states */
 .state-container {
   display: flex;
   flex-direction: column;
@@ -646,7 +839,7 @@ const hasNegativeInterest = computed(() => {
   justify-content: center;
   padding: 48px;
   background: var(--bg-card);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   text-align: center;
@@ -667,72 +860,103 @@ const hasNegativeInterest = computed(() => {
   100% { transform: rotate(360deg); }
 }
 
+.btn-spinner {
+  display: inline-block;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  border-top: 2px solid var(--primary);
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  animation: spin 1s linear infinite;
+  margin-right: 6px;
+}
+
 .error-card {
   border-left: 4px solid var(--danger);
 }
 
-.error-icon {
+.error-msg {
+  color: var(--danger);
+  font-family: var(--font-mono);
+}
+
+.icon-error {
+  color: var(--danger);
   font-size: 2.5rem;
   margin-bottom: 12px;
 }
 
-.error-msg {
-  color: var(--danger);
-  font-family: ui-monospace, monospace;
+/* Actions cell */
+.actions-cell {
+  position: relative;
 }
 
-/* Load More / Pagination section */
-.pagination-section {
-  display: flex;
+.btn-table-action {
+  opacity: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  margin-top: 24px;
-  margin-bottom: 36px;
+}
+
+.table-row:hover .btn-table-action {
+  opacity: 1;
+}
+
+.btn-table-action:hover {
+  color: var(--primary);
+}
+
+.btn-table-action .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+/* Table Footer */
+.table-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  background-color: #ffffff;
+  gap: 8px;
 }
 
 .btn-load-more {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 8px 24px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s;
+}
+
+.btn-load-more:hover {
+  background: #fafafb;
+  border-color: #cbd5e1;
+}
+
+.status-indicator {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background-color: var(--primary);
-  color: #ffffff;
-  border: none;
-  padding: 10px 24px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: var(--shadow-sm);
-}
-
-.btn-load-more:hover:not(:disabled) {
-  background-color: #1e293b;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.btn-load-more:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-spinner {
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top: 2px solid #ffffff;
-  border-radius: 50%;
-  width: 14px;
-  height: 14px;
-  animation: spin 1s linear infinite;
-}
-
-.pagination-footer {
-  text-align: center;
-  margin-top: 20px;
-  margin-bottom: 36px;
-}
-
-.history-complete {
-  color: var(--text-muted);
+  gap: 4px;
   font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.status-icon {
+  font-size: 1rem;
+  color: #10b981;
 }
 </style>
