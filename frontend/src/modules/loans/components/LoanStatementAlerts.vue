@@ -20,7 +20,7 @@ const props = defineProps<Props>();
       <div>
         <h3 class="alert-title">Reconciliation Discrepancy</h3>
         <p class="alert-text">
-          Difference detected between the cached balance (<strong>{{ formatMoney(props.cachedBalance) }}</strong>) and the calculated double-entry balance (<strong>{{ formatMoney(props.finalBalancesTotal) }}</strong>). This occurs because the backend uses <code>bulk_create</code> to save payments, which bypasses the loan's cache update signals.
+          Difference detected between the cached balance (<strong>{{ formatMoney(props.cachedBalance) }}</strong>) and the calculated double-entry balance (<strong>{{ formatMoney(props.finalBalancesTotal) }}</strong>). 
         </p>
       </div>
     </div>

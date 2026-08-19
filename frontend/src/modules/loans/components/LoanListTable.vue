@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import type { LoanSummary } from "../interfaces";
+import Tooltip from "../../shared/components/Tooltip.vue";
 import { formatMoney } from "../helpers/money";
 
 interface Props {
@@ -20,11 +21,11 @@ const formatRate = (rate: string | number): string => {
     <table>
       <thead>
         <tr>
-          <th>Loan ID</th>
+          <th class="text-left">Loan ID</th>
           <th>Borrower</th>
           <th class="text-right">Principal</th>
           <th class="text-right">Interest Rate</th>
-          <th class="text-right">Outstanding (Cached)</th>
+          <th class="text-right">Outstanding</th>
           <th class="text-center">Action</th>
         </tr>
       </thead>
@@ -38,9 +39,11 @@ const formatRate = (rate: string | number): string => {
           </td>
           <td class="text-right font-mono font-semibold">{{ formatMoney(loan.outstanding) }}</td>
           <td class="text-center">
-            <RouterLink :to="`/loans/${loan.id}`" class="btn-action">
-              View Statement
-            </RouterLink>
+            <Tooltip text="View Statement">
+              <RouterLink :to="`/loans/${loan.id}`" class="btn-action">
+                <span class="material-symbols-outlined">visibility</span>
+              </RouterLink>
+            </Tooltip>
           </td>
         </tr>
       </tbody>
@@ -50,19 +53,26 @@ const formatRate = (rate: string | number): string => {
 
 <style scoped>
 .btn-action {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--primary);
   color: #ffffff;
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   transition: all 0.15s ease;
+  text-decoration: none;
 }
 
 .btn-action:hover {
   background-color: #1e293b;
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
+}
+
+.btn-action .material-symbols-outlined {
+  font-size: 1.15rem;
+  pointer-events: none;
 }
 </style>

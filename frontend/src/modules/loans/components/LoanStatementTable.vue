@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref, watch } from "vue";
 import { formatMoney, formatSigned } from "../helpers/money";
+import Tooltip from "../../shared/components/Tooltip.vue";
 
 interface ReconciledTransaction {
   id: number;
@@ -30,6 +32,28 @@ interface Emits {
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
+
+// Individual row detail expansion state
+const expandedRowIds = ref<Set<number>>(new Set());
+
+const toggleRowExpansion = (txId: number) => {
+  if (expandedRowIds.value.has(txId)) {
+    expandedRowIds.value.delete(txId);
+  } else {
+    expandedRowIds.value.add(txId);
+  }
+};
+
+const isRowExpanded = (txId: number): boolean => {
+  return expandedRowIds.value.has(txId);
+};
+
+// Clear row expansion if global detailed view is toggled on
+watch(() => props.showDetailedBreakdown, (newVal) => {
+  if (newVal) {
+    expandedRowIds.value.clear();
+  }
+});
 </script>
 
 <template>
@@ -64,7 +88,7 @@ const emit = defineEmits<Emits>();
           <tr v-if="props.showDetailedBreakdown">
             <th colspan="3" class="section-divider-header text-center">Transaction Details</th>
             <th colspan="3" class="section-divider-header text-center border-left">Postings (Changes)</th>
-            <th colspan="4" class="section-divider-header text-center border-left">Balances (Running)</th>
+            <th colspan="5" class="section-divider-header text-center border-left">Balances (Running)</th>
           </tr>
           <tr>
             <th class="w-32">Date</th>
@@ -88,62 +112,100 @@ const emit = defineEmits<Emits>();
           </tr>
         </thead>
         <tbody>
-          <tr v-for="tx in props.reconciledTransactions" :key="tx.id" class="table-row">
-            <td class="font-mono text-nowrap">{{ tx.effective_on }}</td>
-            <td>
-              <div class="description-cell">
-                <span class="dot" :class="tx.cashChange > 0 ? 'dot-green' : 'dot-grey'"></span>
-                <span class="font-semibold">{{ tx.memo }}</span>
-                <span class="tx-id">#{{ tx.id }}</span>
-              </div>
-            </td>
-            <td class="text-right font-mono font-semibold" :class="{ 'text-success-green': tx.cashChange > 0 }">
-              {{ tx.cashChange > 0 ? '-' : '' }}{{ formatMoney(Math.abs(tx.cashChange)) }}
-            </td>
+          <template v-for="tx in props.reconciledTransactions" :key="tx.id">
+            <tr class="table-row">
+              <td class="font-mono text-nowrap">{{ tx.effective_on }}</td>
+              <td>
+                <div class="description-cell">
+                  <Tooltip :text="tx.cashChange > 0 ? 'Cash flow / Payment' : 'Accounting / Accrual update'">
+                    <span class="dot" :class="tx.cashChange > 0 ? 'dot-green' : 'dot-grey'"></span>
+                  </Tooltip>
+                  <span class="font-semibold">{{ tx.memo }}</span>
+                  <span class="tx-id">#{{ tx.id }}</span>
+                </div>
+              </td>
+              <td class="text-right font-mono font-semibold" :class="{ 'text-success-green': tx.cashChange > 0 }">
+                {{ tx.cashChange > 0 ? '-' : '' }}{{ formatMoney(Math.abs(tx.cashChange)) }}
+              </td>
 
-            <!-- Detailed View Data Cells -->
-            <template v-if="props.showDetailedBreakdown">
-              <!-- Changes -->
-              <td class="text-right font-mono border-left" :class="{ 'text-error-red': tx.principalChange < 0, 'text-success-green': tx.principalChange > 0 }">
-                {{ tx.principalChange !== 0 ? formatSigned(tx.principalChange) : '0.00' }}
-              </td>
-              <td class="text-right font-mono" :class="{ 'text-error-red': tx.interestChange < 0, 'text-success-green': tx.interestChange > 0 }">
-                {{ tx.interestChange !== 0 ? formatSigned(tx.interestChange) : '0.00' }}
-              </td>
-              <td class="text-right font-mono" :class="{ 'text-error-red': tx.feesChange < 0, 'text-success-green': tx.feesChange > 0 }">
-                {{ tx.feesChange !== 0 ? formatSigned(tx.feesChange) : '0.00' }}
-              </td>
-              
-              <!-- Balances -->
-              <td class="text-right font-mono border-left">{{ formatMoney(tx.principalBalance) }}</td>
-              <td class="text-right font-mono" :class="{ 'text-error-red': tx.interestBalance < 0 }">
-                {{ formatMoney(tx.interestBalance) }}
-              </td>
-              <td class="text-right font-mono">{{ formatMoney(tx.feesBalance) }}</td>
-            </template>
+              <!-- Detailed View Data Cells -->
+              <template v-if="props.showDetailedBreakdown">
+                <td class="text-right font-mono border-left" :class="{ 'text-success-green': tx.principalChange < 0, 'text-error-red': tx.principalChange > 0 }">
+                  {{ tx.principalChange !== 0 ? formatSigned(tx.principalChange) : '0.00' }}
+                </td>
+                <td class="text-right font-mono" :class="{ 'text-success-green': tx.interestChange < 0, 'text-error-red': tx.interestChange > 0 }">
+                  {{ tx.interestChange !== 0 ? formatSigned(tx.interestChange) : '0.00' }}
+                </td>
+                <td class="text-right font-mono" :class="{ 'text-success-green': tx.feesChange < 0, 'text-error-red': tx.feesChange > 0 }">
+                  {{ tx.feesChange !== 0 ? formatSigned(tx.feesChange) : '0.00' }}
+                </td>
+                
+                <!-- Balances -->
+                <td class="text-right font-mono border-left">{{ formatMoney(tx.principalBalance) }}</td>
+                <td class="text-right font-mono" :class="{ 'text-error-red': tx.interestBalance < 0 }">
+                  {{ formatMoney(tx.interestBalance) }}
+                </td>
+                <td class="text-right font-mono">{{ formatMoney(tx.feesBalance) }}</td>
+              </template>
 
-            <td class="text-right font-mono font-medium border-left">
-              {{ formatMoney(tx.totalBalance) }}
-            </td>
-            <td class="text-center actions-cell">
-              <button 
-                v-if="!props.showDetailedBreakdown" 
-                class="btn-table-action" 
-                @click="emit('update:showDetailedBreakdown', true)" 
-                title="Show Detailed Breakdown"
-              >
-                <span class="material-symbols-outlined">account_tree</span>
-              </button>
-              <button 
-                v-else 
-                class="btn-table-action" 
-                @click="emit('update:showDetailedBreakdown', false)" 
-                title="Show Compact View"
-              >
-                <span class="material-symbols-outlined">receipt_long</span>
-              </button>
-            </td>
-          </tr>
+              <td class="text-right font-mono font-medium border-left">
+                {{ formatMoney(tx.totalBalance) }}
+              </td>
+              <td class="text-center actions-cell">
+                <template v-if="!props.showDetailedBreakdown">
+                  <Tooltip :text="isRowExpanded(tx.id) ? 'Show Compact View' : 'Show Detailed Breakdown'">
+                    <button 
+                      class="btn-table-action" 
+                      :class="{ 'row-expanded-btn': isRowExpanded(tx.id) }"
+                      @click="toggleRowExpansion(tx.id)" 
+                    >
+                      <span class="material-symbols-outlined">{{ isRowExpanded(tx.id) ? 'receipt_long' : 'account_tree' }}</span>
+                    </button>
+                  </Tooltip>
+                </template>
+                <template v-else>
+                  <Tooltip text="Show Compact View">
+                    <button 
+                      class="btn-table-action" 
+                      @click="emit('update:showDetailedBreakdown', false)" 
+                    >
+                      <span class="material-symbols-outlined">receipt_long</span>
+                    </button>
+                  </Tooltip>
+                </template>
+              </td>
+            </tr>
+            <!-- Expanded row detail when compact view is active -->
+            <tr v-if="!props.showDetailedBreakdown && isRowExpanded(tx.id)" class="detail-row">
+              <td colspan="5">
+                <div class="detail-content">
+                  <div class="detail-grid">
+                    <div class="detail-group">
+                      <div class="detail-title">Principal</div>
+                      <div class="detail-metrics">
+                        <div><span class="lbl">Change:</span> <span class="val font-mono" :class="{ 'text-success-green': tx.principalChange < 0, 'text-error-red': tx.principalChange > 0 }">{{ tx.principalChange !== 0 ? formatSigned(tx.principalChange) : '0.00' }}</span></div>
+                        <div><span class="lbl">Balance:</span> <span class="val font-mono">{{ formatMoney(tx.principalBalance) }}</span></div>
+                      </div>
+                    </div>
+                    <div class="detail-group">
+                      <div class="detail-title">Interest</div>
+                      <div class="detail-metrics">
+                        <div><span class="lbl">Change:</span> <span class="val font-mono" :class="{ 'text-success-green': tx.interestChange < 0, 'text-error-red': tx.interestChange > 0 }">{{ tx.interestChange !== 0 ? formatSigned(tx.interestChange) : '0.00' }}</span></div>
+                        <div><span class="lbl">Balance:</span> <span class="val font-mono" :class="{ 'text-error-red': tx.interestBalance < 0 }">{{ formatMoney(tx.interestBalance) }}</span></div>
+                      </div>
+                    </div>
+                    <div class="detail-group">
+                      <div class="detail-title">Fees</div>
+                      <div class="detail-metrics">
+                        <div><span class="lbl">Change:</span> <span class="val font-mono" :class="{ 'text-success-green': tx.feesChange < 0, 'text-error-red': tx.feesChange > 0 }">{{ tx.feesChange !== 0 ? formatSigned(tx.feesChange) : '0.00' }}</span></div>
+                        <div><span class="lbl">Balance:</span> <span class="val font-mono">{{ formatMoney(tx.feesBalance) }}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
     </div>
@@ -247,6 +309,7 @@ const emit = defineEmits<Emits>();
   letter-spacing: 0.05em;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
+  text-align: left;
 }
 
 .statement-table td {
@@ -313,11 +376,11 @@ const emit = defineEmits<Emits>();
 }
 
 .text-success-green {
-  color: #10b981;
+  color: #10b981 !important;
 }
 
 .text-error-red {
-  color: #ba1a1a;
+  color: #ba1a1a !important;
 }
 
 .w-32 { width: 128px; }
@@ -345,6 +408,14 @@ const emit = defineEmits<Emits>();
   position: relative;
 }
 
+/* Shift the tooltip text box of the actions column to the left to prevent clipping on the right edge */
+.actions-cell :deep(.tooltip-container::after) {
+  transform: translateX(-80%) translateY(4px);
+}
+.actions-cell :deep(.tooltip-container:hover::after) {
+  transform: translateX(-80%) translateY(0);
+}
+
 .btn-table-action {
   opacity: 0;
   background: transparent;
@@ -368,6 +439,7 @@ const emit = defineEmits<Emits>();
 
 .btn-table-action .material-symbols-outlined {
   font-size: 1.1rem;
+  pointer-events: none;
 }
 
 .table-footer {
@@ -411,5 +483,79 @@ const emit = defineEmits<Emits>();
 .status-icon {
   font-size: 1rem;
   color: #10b981;
+}
+
+/* Expanded Detail Row Styles */
+.detail-row td {
+  padding: 0;
+  background-color: #fafafa;
+}
+
+.detail-content {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.detail-group {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.detail-title {
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--bg-primary);
+  padding-bottom: 4px;
+}
+
+.detail-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.detail-metrics div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.detail-metrics .lbl {
+  color: var(--text-muted);
+}
+
+.detail-metrics .val {
+  font-weight: 600;
+}
+
+/* Force action button visibility when row is expanded */
+.table-row:has(.row-expanded-btn) .btn-table-action {
+  opacity: 1;
+  color: var(--primary);
 }
 </style>
