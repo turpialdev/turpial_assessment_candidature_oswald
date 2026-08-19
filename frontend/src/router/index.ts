@@ -1,11 +1,18 @@
 import { createRouter, createWebHistory } from "vue-router";
-import LoanList from "../components/LoanList.vue";
-import LoanStatement from "../components/LoanStatement.vue";
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", name: "loans", component: LoanList },
-    { path: "/loans/:id", name: "statement", component: LoanStatement, props: true },
+    {
+      path: "/",
+      name: "loans",
+      component: () => import("../modules/loans/pages/LoansPage.vue"),
+    },
+    {
+      path: "/loans/:id",
+      name: "statement",
+      component: () => import("../modules/loans/pages/LoanStatementPage.vue"),
+      props: true,
+    },
   ],
 });

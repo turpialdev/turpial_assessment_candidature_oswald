@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import LoanList from "../components/LoanList.vue";
+import LoansPage from "../modules/loans/pages/LoansPage.vue";
 
 // Stub the API module so the component test doesn't need a running backend.
 vi.mock("../api/loans", () => ({
@@ -23,7 +23,7 @@ afterEach(() => vi.clearAllMocks());
 
 describe("LoanList", () => {
   it("renders a row per loan once loaded", async () => {
-    const wrapper = mount(LoanList, { global: { stubs } });
+    const wrapper = mount(LoansPage, { global: { stubs } });
     await flushPromises();
     expect(wrapper.findAll("tbody tr")).toHaveLength(1);
     expect(wrapper.text()).toContain("Rosa Delgado");

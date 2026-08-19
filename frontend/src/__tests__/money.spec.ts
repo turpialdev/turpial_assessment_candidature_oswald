@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, formatSigned } from "../money";
+import { formatMoney, formatSigned } from "../modules/loans/helpers/money";
 
 describe("formatMoney", () => {
   it("always shows two decimal places", () => {

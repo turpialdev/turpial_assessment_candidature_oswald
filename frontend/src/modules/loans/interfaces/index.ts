@@ -5,13 +5,13 @@ export interface LoanSummary {
   annual_rate: string;
   fees: string;
   opened_on: string;
-  outstanding: string; // NOTE: served from cached balances (see the API)
+  outstanding: string;
 }
 
 export interface Posting {
   id: number;
   account_kind: string;
-  amount: string; // signed; credit is negative
+  amount: string;
 }
 
 export interface StatementLine {
