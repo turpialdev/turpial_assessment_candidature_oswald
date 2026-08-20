@@ -108,6 +108,15 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   gap: 16px;
 }
 
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+}
+
 .header-title-area {
   display: flex;
   flex-direction: column;
@@ -137,6 +146,18 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   letter-spacing: -0.02em;
 }
 
+@media (max-width: 768px) {
+  .page-title {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-title {
+    font-size: 1.5rem;
+  }
+}
+
 .borrower-name {
   font-size: 1.5rem;
   font-weight: 600;
@@ -144,12 +165,24 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   margin: 8px 0 0 0;
 }
 
+@media (max-width: 768px) {
+  .borrower-name {
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .borrower-name {
+    font-size: 1rem;
+  }
+}
+
 .btn-export-pdf {
   display: flex;
   align-items: center;
   gap: 8px;
   background-color: var(--accent);
-  color: var(--primary);
+  color: #3e3d3d;
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
@@ -158,6 +191,14 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .btn-export-pdf {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .btn-export-pdf:hover {
@@ -187,6 +228,12 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   text-align: center;
+}
+
+@media (max-width: 480px) {
+  .state-container {
+    padding: 32px 16px;
+  }
 }
 
 .spinner {

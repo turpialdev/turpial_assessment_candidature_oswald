@@ -87,6 +87,13 @@ const formatRate = (rate: string | number | undefined): string => {
   margin-bottom: 24px;
 }
 
+@media (max-width: 700px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
 .metric-card {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -128,7 +135,7 @@ const formatRate = (rate: string | number | undefined): string => {
 
 .card-badge {
   background-color: #ffd70d;
-  color: var(--primary);
+  color:  #3e3d3d;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 4px 8px;
@@ -140,6 +147,13 @@ const formatRate = (rate: string | number | undefined): string => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px 20px;
+}
+
+@media (max-width: 480px) {
+  .grid-fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
 }
 
 .field-group {
@@ -187,10 +201,23 @@ const formatRate = (rate: string | number | undefined): string => {
   font-family: var(--font-mono);
 }
 
+@media (max-width: 480px) {
+  .total-owed-value {
+    font-size: 1.75rem;
+  }
+}
+
 .balances-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .balances-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 .balance-block {

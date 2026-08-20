@@ -42,6 +42,18 @@ const { loans, loading, error } = useLoans();
   margin-bottom: 28px;
 }
 
+@media (max-width: 768px) {
+  .page-header {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header {
+    margin-bottom: 16px;
+  }
+}
+
 .subtitle {
   color: var(--text-muted);
   margin-top: -18px;
@@ -59,6 +71,12 @@ const { loans, loading, error } = useLoans();
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--border);
   text-align: center;
+}
+
+@media (max-width: 480px) {
+  .state-container {
+    padding: 32px 16px;
+  }
 }
 
 .spinner {
