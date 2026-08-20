@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import useLoans from "../composables/useLoans";
+import { useLoanPdfExport } from "../composables/useLoanPdfExport";
 import LoanStatementAlerts from "../components/LoanStatementAlerts.vue";
 import LoanStatementMetrics from "../components/LoanStatementMetrics.vue";
 import LoanStatementTable from "../components/LoanStatementTable.vue";
@@ -25,6 +26,8 @@ const {
   hasDiscrepancy,
   hasNegativeInterest,
 } = useLoans(loanId.value);
+
+const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBalances);
 </script>
 
 <template>
@@ -39,8 +42,8 @@ const {
         <p v-if="loan" class="borrower-name">{{ loan.borrower }}</p>
       </div>
       <div v-if="loan" class="header-actions">
-        <button class="btn-export-pdf">
-          <span class="material-symbols-outlined">download</span>
+        <button class="btn-export-pdf" @click="exportToPdf">
+          <span class="material-symbols-outlined">picture_as_pdf</span>
           Export PDF
         </button>
       </div>
@@ -154,11 +157,18 @@ const {
   font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: opacity 0.2s;
+  transition: all 0.15s ease;
 }
 
 .btn-export-pdf:hover {
-  opacity: 0.9;
+  opacity: 0.95;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-export-pdf:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-export-pdf .material-symbols-outlined {

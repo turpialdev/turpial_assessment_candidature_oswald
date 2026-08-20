@@ -5,7 +5,8 @@
     <div class="header-inner">
       <div class="brand-section">
         <RouterLink to="/" class="brand">
-          TurpialLoans
+          <img src="./assets/logo.svg" alt="Turpial Loans Logo" class="brand-logo" height="28" width="42" />
+          <span>TurpialLoans</span>
         </RouterLink>
       </div>
       <div class="nav-links">
@@ -21,9 +22,9 @@
         <button class="nav-btn-icon">
           <span class="material-symbols-outlined">settings</span>
         </button>
-        <div class="user-avatar">
-          <img alt="Financial Controller Profile" src="https://lh3.googleusercontent.com/aida-public/AB6AXuASbC433tVBnITkEey1X3nJKPLXzvELK9nSq5eOjJ-4J7y3mo9wbfewlQIFMQ62xrkqm-EpnarC1ndOhLRfFV8BJ5rqsXvQZvJz667HbvTpeU8CR6635BcR5ZdpdzdwN4xVIp6dRblAWudC9zi6VC1iV4PRzp6lKlVWwnxlVDOD4J1LZ5bSg2of2XDPsw_oHjWYqpCGAfWy4J1CwDT_79hMBhuzDYlvkiz5zz29kRhA1j6z7dnIlMFc"/>
-        </div>
+        <button class="nav-btn-icon">
+          <span class="material-symbols-outlined">account_circle</span>  
+        </button>
       </div>
     </div>
   </header>
@@ -63,6 +64,15 @@
   text-decoration: none;
   letter-spacing: -0.02em;
   transition: opacity 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  height: 28px;
+  width: auto;
+  flex-shrink: 0;
 }
 
 .brand:hover {
