@@ -89,10 +89,7 @@ const { loans, loading, error } = useLoans();
   margin-bottom: 16px;
 }
 
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+
 
 .error-card {
   border-left: 4px solid var(--danger);
@@ -105,6 +102,6 @@ const { loans, loading, error } = useLoans();
 
 .error-msg {
   color: var(--danger);
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 </style>

@@ -90,7 +90,7 @@ router.afterEach(() => closeMenu());
 <style scoped>
 /* ── Topbar ──────────────────────────────────────────────────────────────── */
 .topbar {
-  background: #1f1f1f;
+  background: var(--bg-dark);
   padding: 0 24px;
   box-shadow: var(--shadow-sm);
   position: sticky;
@@ -199,7 +199,7 @@ router.afterEach(() => closeMenu());
   top: 64px;
   left: 0;
   right: 0;
-  background: #1f1f1f;
+  background: var(--bg-dark);
   z-index: 99;
   display: flex;
   flex-direction: column;

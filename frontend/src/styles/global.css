@@ -1,25 +1,44 @@
 :root {
   --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Backgrounds */
   --bg-primary: #f1f1f1;
   --bg-card: #ffffff;
+  --bg-dark: #1f1f1f;
+  --bg-subtle: #f1f5f9;
+
+  /* Text */
   --text-main: #1c1b1b;
   --text-muted: #444748;
+  --text-on-accent: #3e3d3d;
+
+  /* Brand */
   --primary: #060607;
   --accent: #fbd403;
   --accent-light: #ffd70d;
+
+  /* Borders & outlines */
   --border: #c4c7c7;
   --outline: #747878;
+
+  /* Semantic colours */
   --success: #10b981;
   --success-bg: #ecfdf5;
   --danger: #ba1a1a;
   --danger-bg: #ffdad6;
+  --danger-border: #fecaca;
   --warning: #f59e0b;
   --warning-bg: #fffbeb;
   --info: #3b82f6;
   --info-bg: #eff6ff;
+  --info-hover: #1d4ed8;
+
+  /* Shadows */
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+
+  /* Radii */
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -43,7 +62,7 @@ h1 {
   font-size: 2.25rem;
   font-weight: 700;
   margin-top: 0;
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
   color: var(--primary);
   letter-spacing: -0.02em;
 }
@@ -52,7 +71,7 @@ h2 {
   font-size: 1.5rem;
   font-weight: 600;
   margin-top: 0;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
   color: var(--primary);
   letter-spacing: -0.01em;
 }
@@ -66,7 +85,7 @@ a {
 }
 
 a:hover {
-  color: #1d4ed8;
+  color: var(--info-hover);
 }
 
 /* Table Styles */
@@ -153,4 +172,10 @@ tr:hover td {
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--border);
   margin-bottom: 24px;
+}
+
+/* Shared animation — used by .spinner and .btn-spinner across components */
+@keyframes spin {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }

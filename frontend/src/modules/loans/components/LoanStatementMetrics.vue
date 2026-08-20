@@ -66,7 +66,7 @@ const formatRate = (rate: string | number | undefined): string => {
         </div>
         <div class="balance-block">
           <p class="block-label">Interest</p>
-          <p class="block-value text-error-red" :class="{ 'has-negative': props.finalBalances.interest < 0 }">
+          <p class="block-value" :class="{ 'is-negative': props.finalBalances.interest < 0 }">
             {{ formatMoney(props.finalBalances.interest) }}
           </p>
         </div>
@@ -134,8 +134,8 @@ const formatRate = (rate: string | number | undefined): string => {
 }
 
 .card-badge {
-  background-color: #ffd70d;
-  color:  #3e3d3d;
+  background-color: var(--accent-light);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   padding: 4px 8px;
@@ -242,7 +242,7 @@ const formatRate = (rate: string | number | undefined): string => {
   font-weight: 600;
 }
 
-.text-error-red.has-negative {
+.is-negative {
   color: var(--danger);
 }
 </style>

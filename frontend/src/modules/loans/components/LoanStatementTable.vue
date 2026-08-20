@@ -91,24 +91,24 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
             <th colspan="5" class="section-divider-header text-center border-left">Balances (Running)</th>
           </tr>
           <tr>
-            <th class="w-32">Date</th>
+            <th class="col-date">Date</th>
             <th>Description</th>
-            <th class="text-right w-40">Cash Impact</th>
+            <th class="text-right col-money">Cash Impact</th>
             
             <!-- Detailed columns changes -->
             <template v-if="props.showDetailedBreakdown">
-              <th class="text-right w-36 border-left">Principal</th>
-              <th class="text-right w-36">Interest</th>
-              <th class="text-right w-36">Fees</th>
+              <th class="text-right col-split border-left">Principal</th>
+              <th class="text-right col-split">Interest</th>
+              <th class="text-right col-split">Fees</th>
               
               <!-- Detailed columns running balance -->
-              <th class="text-right w-36 border-left">Principal</th>
-              <th class="text-right w-36">Interest</th>
-              <th class="text-right w-36">Fees</th>
+              <th class="text-right col-split border-left">Principal</th>
+              <th class="text-right col-split">Interest</th>
+              <th class="text-right col-split">Fees</th>
             </template>
             
-            <th class="text-right w-40 border-left">Outstanding<br/>Balance</th>
-            <th class="w-16 text-center"></th>
+            <th class="text-right col-money border-left">Outstanding<br/>Balance</th>
+            <th class="col-btn text-center"></th>
           </tr>
         </thead>
         <tbody>
@@ -235,7 +235,6 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
-  overflow: hidden;
   margin-bottom: 24px;
 }
 
@@ -245,7 +244,8 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
   align-items: center;
   padding: 16px;
   border-bottom: 1px solid var(--border);
-  background-color: #ffffff;
+  background-color: var(--bg-card);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   flex-wrap: wrap;
   gap: 16px;
 }
@@ -259,7 +259,7 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
 
 .toggle-container {
   display: flex;
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   padding: 4px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
@@ -341,8 +341,8 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
   background-color: #fafafa;
 }
 
-.border-left {
-  border-left: 1px solid var(--border) !important;
+.statement-table .border-left {
+  border-left: 1px solid var(--border);
 }
 
 .section-divider-header {
@@ -371,7 +371,7 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
 }
 
 .dot-green {
-  background-color: #10b981;
+  background-color: var(--success);
 }
 
 .dot-grey {
@@ -394,17 +394,17 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
 }
 
 .text-success-green {
-  color: #10b981 !important;
+  color: var(--success);
 }
 
 .text-error-red {
-  color: #ba1a1a !important;
+  color: var(--danger);
 }
 
-.w-32 { width: 128px; }
-.w-40 { width: 160px; }
-.w-36 { width: 144px; }
-.w-16 { width: 64px; }
+.col-date  { width: 128px; }
+.col-money { width: 160px; }
+.col-split { width: 144px; }
+.col-btn   { width: 64px; }
 
 .btn-spinner {
   display: inline-block;
@@ -417,21 +417,19 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
   margin-right: 6px;
 }
 
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
 .actions-cell {
   position: relative;
 }
 
-/* Shift the tooltip text box of the actions column to the left to prevent clipping on the right edge */
 .actions-cell :deep(.tooltip-container::after) {
-  transform: translateX(-80%) translateY(4px);
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
 }
 .actions-cell :deep(.tooltip-container:hover::after) {
-  transform: translateX(-80%) translateY(0);
+  left: auto;
+  right: 0;
+  transform: translateY(0);
 }
 
 .btn-table-action {
@@ -459,7 +457,8 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
   justify-content: center;
   padding: 16px;
   border-top: 1px solid var(--border);
-  background-color: #ffffff;
+  background-color: var(--bg-card);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   gap: 8px;
 }
 
@@ -492,7 +491,7 @@ watch(() => props.showDetailedBreakdown, (newVal) => {
 
 .status-icon {
   font-size: 1rem;
-  color: #10b981;
+  color: var(--success);
 }
 
 /* Expanded Detail Row Styles */

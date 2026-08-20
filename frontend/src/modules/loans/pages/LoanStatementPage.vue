@@ -194,9 +194,9 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   align-items: center;
   gap: 8px;
   background-color: var(--accent);
-  color: #3e3d3d;
+  color: var(--text-on-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px 20px;
   font-size: 0.875rem;
   font-weight: 700;
@@ -258,10 +258,7 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   margin-bottom: 16px;
 }
 
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+
 
 .error-card {
   border-left: 4px solid var(--danger);
@@ -285,9 +282,9 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
   margin-bottom: 16px;
 }
 
@@ -300,13 +297,13 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
 }
 
 .icon-warning-red {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .btn-close-error {
   background: transparent;
   border: none;
-  color: #991b1b;
+  color: var(--danger);
   cursor: pointer;
   padding: 4px;
   display: inline-flex;
@@ -317,7 +314,7 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
 }
 
 .btn-close-error:hover {
-  background-color: rgba(239, 68, 68, 0.1);
+  background-color: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .btn-close-error .material-symbols-outlined {
