@@ -11,6 +11,7 @@ const useLoanStatementQuery = (id: number) => {
   const loading = ref<boolean>(true);
   const loadingMore = ref<boolean>(false);
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const showDetailedBreakdown = ref<boolean>(false);
 
   const fetchLoanData = async (): Promise<void> => {
@@ -39,6 +40,7 @@ const useLoanStatementQuery = (id: number) => {
 
     try {
       loadingMore.value = true;
+      loadMoreError.value = null;
       const urlObj = new URL(nextPageUrl.value);
       const page = urlObj.searchParams.get("page") || "1";
       const pageSize = urlObj.searchParams.get("page_size") || "100";
@@ -51,52 +53,56 @@ const useLoanStatementQuery = (id: number) => {
       statementLines.value = [...statementLines.value, ...res.results];
       nextPageUrl.value = res.next;
     } catch (e) {
-      alert("Error loading subsequent page: " + (e as Error).message);
+      loadMoreError.value = "Error loading subsequent page: " + (e as Error).message;
     } finally {
       loadingMore.value = false;
     }
   };
 
   const reconciledTransactions = computed(() => {
-    let runningPrincipal = 0;
-    let runningInterest = 0;
-    let runningFees = 0;
+    let runningPrincipalCents = 0;
+    let runningInterestCents = 0;
+    let runningFeesCents = 0;
+
+    const toCents = (val: string): number => {
+      return Math.round(Number(val) * 100);
+    };
 
     return statementLines.value.map((line) => {
-      let principalChange = 0;
-      let interestChange = 0;
-      let feesChange = 0;
-      let cashChange = 0;
+      let principalChangeCents = 0;
+      let interestChangeCents = 0;
+      let feesChangeCents = 0;
+      let cashChangeCents = 0;
 
       for (const posting of line.postings) {
-        const amount = Number(posting.amount);
+        const amountCents = toCents(posting.amount);
         if (posting.account_kind === "principal_receivable") {
-          principalChange += amount;
+          principalChangeCents += amountCents;
         } else if (posting.account_kind === "interest_receivable") {
-          interestChange += amount;
+          interestChangeCents += amountCents;
         } else if (posting.account_kind === "fees_receivable") {
-          feesChange += amount;
+          feesChangeCents += amountCents;
         } else if (posting.account_kind === "cash") {
-          cashChange += amount;
+          cashChangeCents += amountCents;
         }
       }
 
-      runningPrincipal += principalChange;
-      runningInterest += interestChange;
-      runningFees += feesChange;
+      runningPrincipalCents += principalChangeCents;
+      runningInterestCents += interestChangeCents;
+      runningFeesCents += feesChangeCents;
 
       return {
         id: line.id,
         memo: line.memo,
         effective_on: line.effective_on,
-        principalChange,
-        interestChange,
-        feesChange,
-        cashChange,
-        principalBalance: runningPrincipal,
-        interestBalance: runningInterest,
-        feesBalance: runningFees,
-        totalBalance: runningPrincipal + runningInterest + runningFees,
+        principalChange: principalChangeCents / 100,
+        interestChange: interestChangeCents / 100,
+        feesChange: feesChangeCents / 100,
+        cashChange: cashChangeCents / 100,
+        principalBalance: runningPrincipalCents / 100,
+        interestBalance: runningInterestCents / 100,
+        feesBalance: runningFeesCents / 100,
+        totalBalance: (runningPrincipalCents + runningInterestCents + runningFeesCents) / 100,
       };
     });
   });
@@ -121,7 +127,9 @@ const useLoanStatementQuery = (id: number) => {
 
   const hasDiscrepancy = computed(() => {
     if (!loan.value || statementLines.value.length === 0) return false;
-    return Math.abs(finalBalances.value.total - cachedBalance.value) > 0.01;
+    const totalCents = Math.round(finalBalances.value.total * 100);
+    const cachedCents = Math.round(cachedBalance.value * 100);
+    return totalCents !== cachedCents;
   });
 
   const hasNegativeInterest = computed(() => {
@@ -140,6 +148,7 @@ const useLoanStatementQuery = (id: number) => {
     loading,
     loadingMore,
     error,
+    loadMoreError,
     showDetailedBreakdown,
     loadMore,
     reconciledTransactions,

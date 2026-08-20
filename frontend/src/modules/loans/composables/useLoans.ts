@@ -1,16 +1,13 @@
 import useLoansQuery from "./useLoansQuery";
 import useLoanStatementQuery from "./useLoanStatementQuery";
 
-interface UseLoans {
-  (): ReturnType<typeof useLoansQuery>;
-  (loanId: number): ReturnType<typeof useLoanStatementQuery>;
-}
-
-const useLoans: UseLoans = (loanId?: number): any => {
+function useLoans(): ReturnType<typeof useLoansQuery>;
+function useLoans(loanId: number): ReturnType<typeof useLoanStatementQuery>;
+function useLoans(loanId?: number): ReturnType<typeof useLoansQuery> | ReturnType<typeof useLoanStatementQuery> {
   if (loanId !== undefined) {
     return useLoanStatementQuery(loanId);
   }
   return useLoansQuery();
-};
+}
 
 export default useLoans;

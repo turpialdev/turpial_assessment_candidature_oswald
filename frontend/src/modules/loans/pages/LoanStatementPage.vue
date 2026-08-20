@@ -18,6 +18,7 @@ const {
   loading,
   loadingMore,
   error,
+  loadMoreError,
   showDetailedBreakdown,
   loadMore,
   reconciledTransactions,
@@ -79,6 +80,17 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
         :loan="loan"
         :final-balances="finalBalances"
       />
+
+      <!-- Pagination Error Alert -->
+      <div v-if="loadMoreError" class="load-more-error-banner">
+        <div class="load-more-error-content">
+          <span class="material-symbols-outlined icon-warning-red">warning</span>
+          <span>{{ loadMoreError }}</span>
+        </div>
+        <button @click="loadMoreError = null" class="btn-close-error" aria-label="Close error message">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
 
       <LoanStatementTable
         :reconciled-transactions="reconciledTransactions"
@@ -264,5 +276,51 @@ const { exportToPdf } = useLoanPdfExport(loan, reconciledTransactions, finalBala
   color: var(--danger);
   font-size: 2.5rem;
   margin-bottom: 12px;
+}
+
+.load-more-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  margin-bottom: 16px;
+}
+
+.load-more-error-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.icon-warning-red {
+  color: #ef4444;
+}
+
+.btn-close-error {
+  background: transparent;
+  border: none;
+  color: #991b1b;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.15s;
+}
+
+.btn-close-error:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.btn-close-error .material-symbols-outlined {
+  font-size: 1.2rem;
 }
 </style>
